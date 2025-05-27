@@ -26,6 +26,8 @@ password=db_password
 name=db_name
 ```
 
+To connect a local database, set the `host` to `127.0.0.1` to ensure a TCP connection. Do not use `localhost`, as this will cause the library to use a Unix socket, which doesn't support the `port` parameter and will lead to a crash.
+
 ## Usage
 *Only the part of the project that scans the files is available.*
 
