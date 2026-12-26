@@ -11,12 +11,11 @@ First, install required Perl libraries with the following command:
 sudo apt-get install libpath-tiny-perl libconfig-tiny-perl liburi-perl libdbi-perl libdbd-mariadb-perl
 ```
 
-From the project root, create the SQL database using an account with permission to create databases and tables:
+From the project root, create the SQL database and its tables using an account with permission to create databases and tables:
 ```
-mariadb -u db_user -p < scanlan.sql
+mariadb -u db_user -p -e "CREATE DATABASE scanlan CHARACTER SET utf8mb4"
+mariadb -u db_user -p scanlan < scanlan.sql
 ```
-
-The script creates a database named `scanlan`.
 
 Finally, configure the connection with the credentials of a database user that can read and write the `scanlan` database. The default values are stored in `config.ini` at the project root:
 ```
