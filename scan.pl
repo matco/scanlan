@@ -1,5 +1,6 @@
 #!/usr/bin/perl
 use strict;
+use warnings;
 
 use Net::Ping;
 use Path::Tiny;
@@ -12,7 +13,7 @@ use Database;
 #netmask pattern
 my $netmask_pattern = qr"^((\d{1,3}|\*)\.){3}(\d{1,3}|\*)$";
 
-my $netmask = @ARGV[0];
+my $netmask = $ARGV[0];
 
 if(!$netmask) {
 	print "Netmask is required\n";

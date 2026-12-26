@@ -1,5 +1,8 @@
 package AbstractListing::HDD;
 
+use strict;
+use warnings;
+
 use IO::Dir;
 
 sub new {
@@ -13,26 +16,21 @@ sub init {
 }
 
 sub list {
-	if($_[0] && $_[1]) {
-		$path = $_[1];
-		my $self = shift;
-		@results = ();
-		my $list = IO::Dir->new($path);
-		if(!defined($list)) {
-			die "\n$path is not a valid path";
-		}
-		while(defined($name = $list->read)) {
-			if($name ne "." && $name ne "..") {
-				my @extension = $name =~ /\.([^\.]*$)/;
-				my $folder = (-d "$path/$name" ) ? 1 : 0;
-				my $size = -s "$path/$name";
-				my %result = ("name" => $name, "extension" => @extension[0], "folder" => $folder, "size" => $size);
-				push(@results,{%result});
-			}
-		}
-		return @results;
+	my ($self, $path) = @_;
+	my @results;
+	my $list = IO::Dir->new($path);
+	if(!defined($list)) {
+		die "\n$path is not a valid path";
 	}
-	return -1;
+	while(defined(my $name = $list->read)) {
+		if($name ne "." && $name ne "..") {
+			my @extension = $name =~ /\.([^\.]*$)/;
+			my $folder = (-d "$path/$name" ) ? 1 : 0;
+			my $size = -s "$path/$name";
+			push(@results, {"name" => $name, "extension" => $extension[0], "folder" => $folder, "size" => $size});
+		}
+	}
+	return @results;
 }
 
 sub getHost {

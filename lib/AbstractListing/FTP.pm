@@ -1,5 +1,8 @@
 package AbstractListing::FTP;
 
+use strict;
+use warnings;
+
 use Net::FTP;
 
 sub new {

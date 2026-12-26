@@ -1,5 +1,6 @@
 #!/usr/bin/perl
 use strict;
+use warnings;
 
 use Path::Tiny;
 use Getopt::Long;
@@ -29,7 +30,7 @@ GetOptions(
 );
 
 #retrieve parameter (which is untouched)
-my $parameter = @ARGV[0];
+my $parameter = $ARGV[0];
 
 if(!$parameter) {
 	print "Path or URI is required\n";
@@ -122,9 +123,10 @@ sub indexe {
 		else {
 			print "\t".$file{"name"};
 			#retrieve file type
-			my $type = ($types{$file{"extension"}}) ? $types{$file{"extension"}} : "unknown";
+			my $extension = $file{"extension"} // "";
+			my $type = $types{$extension} // "unknown";
 			#check if file has a known extension and type
-			if((!@filter_extensions || grep ($_ eq $file{"extension"}, @filter_extensions)) && (!@filter_types || grep ($_ eq $type, @filter_types))) {
+			if((!@filter_extensions || grep ($_ eq $extension, @filter_extensions)) && (!@filter_types || grep ($_ eq $type, @filter_types))) {
 				#search for duplicates
 				$file{"path"} = $path;
 				my $duplicate = check_duplicate(\%file);
@@ -156,18 +158,21 @@ sub indexe {
 
 sub check_duplicate {
 	my %file = %{$_[0]};
+	#size is unknown for files that can't be accessed, such as broken links
+	my $size = $file{"size"} // 0;
 	#search a file with the same name in database
 	$query_duplicate->execute($file{"name"});
 	my $duplicate = -1;
 	while(my @other_file = $query_duplicate->fetchrow_array()) {
+		my $other_size = $other_file[1] // 0;
 		#database collation ignores case and accents, so names must be compared again
-		if($other_file[3] eq $file{"name"} && $other_file[1] == $file{"size"} && $other_file[2] eq $file{"path"}) {
+		if($other_file[3] eq $file{"name"} && $other_size == $size && $other_file[2] eq $file{"path"}) {
 			#files are considered the same
 			return 0;
 		}
-		my $min_size = $file{"size"} * (1 - $approximation);
-		my $max_size = $file{"size"} * (1 + $approximation);
-		if($other_file[1] && $other_file[1] > $min_size && $other_file[1] < $max_size) {
+		my $min_size = $size * (1 - $approximation);
+		my $max_size = $size * (1 + $approximation);
+		if($other_size && $other_size > $min_size && $other_size < $max_size) {
 			#files are considered as duplicates
 			$duplicate = $other_file[0] if $duplicate == -1;
 		}
