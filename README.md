@@ -52,30 +52,49 @@ The scripts display the user, host, port and name of the database when they conn
 ## Usage
 *Host discovery and file indexing are separate operations.*
 
-Use `index.pl` to index files. To index local files, provide the absolute or relative directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
-
-Use `similar.pl` to list similar files, which are files with the same name and approximately the same size. They may be different versions of the same file. Use `--approximation` to change the difference of size allowed between them (default: `0.05`, or 5%).
-
-To discover responsive hosts, run `scan.pl` with an IPv4 address pattern, such as `perl scan.pl '192.168.1.*'`. It records discovered hosts in the database but does not automatically scan them for shared files.
-
-Folders that can't be read are reported and skipped.
+### `index.pl`
+This script indexes the files of a folder. To index local files, provide the absolute or relative directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
 
 Files are considered identical when they have the same name, regardless of its case, and the same size. Their contents are not compared.
 
+Folders that can't be read are reported and skipped.
+
 Index a folder again to update the database. The files previously found in this folder are replaced by the ones that are found, so files located in subfolders that can't be read anymore are removed. With the `--extension` or `--type` options, only the files that match them are replaced. If the indexation fails, the database is not modified.
 
-### Options of `index.pl`
+Only one indexation runs at a time. If another one is already running, the script waits for it to finish.
+
+#### Options
 * `--extension`: index only files with the specified extension, regardless of its case. May be repeated.
 * `--type`: index only files with the specified type. Available types are stored in the `extensions` table. May be repeated.
 * `--uri`: interpret the parameter as a URI.
 
 When both extension and type filters are provided, a file must match both. Repeated values within a filter are alternatives.
 
-### Examples
+#### Examples
 ```
 perl index.pl --extension=jpg /home/user
 perl index.pl --type=music --extension=ogg /home/user/music
 perl index.pl --extension=html --extension=js --extension=php --extension=css /var/www
 perl index.pl --type=video --uri 'ftp://user:password@server:21/shared'
+```
+
+### `similar.pl`
+This script lists similar files, which are files with the same name and approximately the same size, with all their locations. They may be different versions of the same file. It only reads the database, so files must be indexed first.
+
+#### Options
+* `--approximation`: difference of size allowed between similar files (default: `0.05`, or 5%).
+
+#### Examples
+```
+perl similar.pl
 perl similar.pl --approximation=0.1
+```
+
+### `scan.pl`
+This script discovers the hosts that respond on the network. Provide an IPv4 address as a parameter, in which any number can be replaced by `*`. Discovered hosts are recorded in the database, but they are not automatically scanned for shared files.
+
+#### Examples
+```
+perl scan.pl 192.168.1.10
+perl scan.pl '192.168.1.*'
 ```
