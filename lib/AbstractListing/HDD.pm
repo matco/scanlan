@@ -25,7 +25,8 @@ sub list {
 		return undef;
 	}
 	while(defined(my $name = $list->read)) {
-		if($name ne "." && $name ne "..") {
+		#ignore links to folders, as they may create loops
+		if($name ne "." && $name ne ".." && !(-l "$path/$name" && -d "$path/$name")) {
 			my @extension = $name =~ /\.([^\.]*$)/;
 			my $folder = (-d "$path/$name" ) ? 1 : 0;
 			my $size = -s "$path/$name";

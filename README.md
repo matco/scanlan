@@ -57,7 +57,7 @@ This script indexes the files of a folder. To index local files, provide the abs
 
 Files are considered identical when they have the same name, regardless of its case, and the same size. Their contents are not compared.
 
-Folders that can't be read are reported and skipped.
+Folders that can't be read are reported and skipped. Symbolic links to folders are not followed, but links to files are indexed.
 
 Index a folder again to update the database. The files previously found in this folder are replaced by the ones that are found, so files located in subfolders that can't be read anymore are removed. With the `--extension` or `--type` options, only the files that match them are replaced. If the indexation fails, the database is not modified.
 
