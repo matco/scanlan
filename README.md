@@ -8,15 +8,17 @@ In details, Scanlan scans all the computers of a LAN and tries to connect to the
 ## Setup
 First, install required Perl libraries with the following command:
 ```
-sudo apt-get install libpath-tiny-perl libconfig-tiny-perl liburi-perl libdbi-perl
+sudo apt-get install libpath-tiny-perl libconfig-tiny-perl liburi-perl libdbi-perl libdbd-mariadb-perl
 ```
 
-Then, create the SQL database:
+From the project root, create the SQL database using an account with permission to create databases and tables:
 ```
-mariadb -udb_user -pdb_password < scanlan.sql
+mariadb -u db_user -p < scanlan.sql
 ```
 
-Finally, create a file named `config.ini` at the root of the project with the credentials to connect to the database:
+The script creates a database named `scanlan`.
+
+Finally, edit `config.ini` at the project root with the credentials of a database user that can read and write the `scanlan` database:
 ```
 [database]
 host=db_host
@@ -26,23 +28,25 @@ password=db_password
 name=db_name
 ```
 
-To connect a local database, set the `host` to `127.0.0.1` to ensure a TCP connection. Do not use `localhost`, as this will cause the library to use a Unix socket, which doesn't support the `port` parameter and will lead to a crash.
+To connect to a local database over TCP using the configured port, set `host` to `127.0.0.1`. With `localhost`, the driver normally uses a Unix socket instead, so the TCP port does not select the connection endpoint.
 
 ## Usage
 *Only the part of the project that scans the files is available.*
 
-The script `index.pl` scans the files from the local file system of from any URI (only FTP is implemented for now). To index local files, simply provide the path to scan as a parameter. For an FTP, specify the URI (for example `ftp://user:password@server:port`).
+Run `index.pl` from the project root so it can find `config.ini`. To index local files, provide the directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
 
 ### Options
-* extension: index only files with the specified extension.
-* type: index only files with the specified type. The list of types is available in the table `extension`.
-* approximation: when detecting duplicates, this parameter indicates the acceptable difference of size between two files to consider them identical.
-* uri: specifies that the parameter is a URI.
+* `--extension`: index only files with the specified extension. May be repeated.
+* `--type`: index only files with the specified type. Available types are stored in the `extensions` table. May be repeated.
+* `--approximation`: relative size tolerance for potential duplicates (default: `0.05`, or 5%). Candidates are selected by filename and compared by size, not file contents; they are not guaranteed to be identical. The current comparison excludes the tolerance boundaries and zero-byte candidates.
+* `--uri`: interpret the parameter as a URI.
+
+When both extension and type filters are provided, a file must match both. Repeated values within a filter are alternatives.
 
 ### Examples
 ```
 perl index.pl --extension=jpg /home/user
 perl index.pl --type=music --extension=ogg --approximation=0.05 /home/user/music
 perl index.pl --extension=html --extension=js --extension=php --extension=css /var/www
-perl index.pl --type==video --uri ftp://user:password@server:port
+perl index.pl --type=video --uri 'ftp://user:password@server:21/shared'
 ```

@@ -36,7 +36,7 @@ CREATE TABLE extensions (
 	PRIMARY KEY (extension)
 );
 
--- fill extensions table with well knwon extensions
+-- fill extensions table with well known extensions
 INSERT INTO extensions VALUES ('7z','archive');
 INSERT INTO extensions VALUES ('cab','archive');
 INSERT INTO extensions VALUES ('rar','archive');
