@@ -57,7 +57,7 @@ Use `index.pl` to index files. To index local files, provide the absolute or rel
 Folders that can't be read are reported and skipped.
 
 ### Options
-* `--extension`: index only files with the specified extension. May be repeated.
+* `--extension`: index only files with the specified extension, regardless of its case. May be repeated.
 * `--type`: index only files with the specified type. Available types are stored in the `extensions` table. May be repeated.
 * `--approximation`: relative size tolerance for potential duplicates (default: `0.05`, or 5%). Candidates are selected by filename and compared by size, not file contents; they are not guaranteed to be identical. The current comparison excludes the tolerance boundaries and zero-byte candidates.
 * `--uri`: interpret the parameter as a URI.

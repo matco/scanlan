@@ -31,7 +31,7 @@ GetOptions(
 	"approximation=f" => \$approximation,
 	"uri" => \$is_uri
 ) or exit 1;
-@filter_extensions = map { decode_text($_) } @filter_extensions;
+@filter_extensions = map { lc decode_text($_) } @filter_extensions;
 
 #retrieve parameter (which is untouched)
 my $parameter = $ARGV[0];
@@ -146,7 +146,7 @@ sub indexe {
 			print "\t".$file{"name"};
 			#raw names are only required to browse folders
 			$file{"name"} = decode_text($file{"name"});
-			$file{"extension"} = decode_text($file{"extension"});
+			$file{"extension"} = defined $file{"extension"} ? lc decode_text($file{"extension"}) : undef;
 			$file{"path"} = decode_text($path);
 			#retrieve file type
 			my $extension = $file{"extension"} // "";
