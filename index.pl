@@ -143,17 +143,16 @@ sub indexe {
 				if($duplicate == 0) {
 					print " > Already in database";
 				}
-				#add as duplicate in database
-				elsif($duplicate > 0) {
-					$query_add_duplicate->execute($db->{q{mysql_insertid}}, $duplicate);
-					print " > Duplicate spotted";
-					$number_duplicates++;
-				}
-				if($duplicate == -1) {
+				else {
 					#add file in database
 					$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $type, $host_id, $path) or die "\nUnable to add file in database : $db->errstr";
 					print " > Indexed";
 					$number_indexed_files++;
+					if($duplicate > 0) {
+						$query_add_duplicate->execute($db->last_insert_id(undef, undef, 'files', 'id'), $duplicate);
+						print " > Duplicate spotted";
+						$number_duplicates++;
+					}
 				}
 
 			}
