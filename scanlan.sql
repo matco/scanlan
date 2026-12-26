@@ -20,8 +20,6 @@ CREATE TABLE files (
 	PRIMARY KEY (id)
 ) DEFAULT CHARSET=utf8, ENGINE=MyISAM;
 
-ALTER TABLE files ADD FULLTEXT filename (name);
-
 CREATE TABLE duplicates (
 	id_file_1 INT UNSIGNED NOT NULL,
 	id_file_2 INT UNSIGNED NOT NULL
