@@ -24,30 +24,24 @@ sub init {
 }
 
 sub list {
-	if($_[0] && $_[1]) {
-		$path = $_[0];
-		my $self = shift;
-		my @results;
-		$self->{CONNECTION}->cwd($path);
-		my @files = $self->{CONNECTION}->dir() or die "Unable to list directory : $self->{CONNECTION}->message";
-		foreach $file (@files) {
-			my @properties = $file =~ /([-d])([rwxst-]{9}) .* (\d+) (\w+ \d+ \d{2}:\d{2}) (.+)/;
-			if($properties[4] ne "." && $properties[4] ne "..") {
-				my @extension = $properties[4] =~ /\.([^\.]*$)/;
-				my %result = ("name", $properties[4], "extension", @extension[0], "size", $properties[2]);
-				if($properties[0] eq "d") {
-					$result{"folder"} = 1;
-				}
-				@results = (@results, [%result]);
-			}
+	my ($self, $path) = @_;
+	my @results;
+	$self->{CONNECTION}->cwd($path) or die "Unable to change directory : " . $self->{CONNECTION}->message;
+	my $files = $self->{CONNECTION}->dir();
+	defined $files or die "Unable to list directory : " . $self->{CONNECTION}->message;
+	foreach my $file (@$files) {
+		my @properties = $file =~ /^([-d])([rwxstST-]{9})\s+.*?\s+(\d+)\s+(\w+\s+\d+\s+(?:\d{2}:\d{2}|\d{4}))\s+(.+)$/;
+		if(@properties && $properties[4] ne "." && $properties[4] ne "..") {
+			my @extension = $properties[4] =~ /\.([^\.]*$)/;
+			my $folder = $properties[0] eq "d" ? 1 : 0;
+			push(@results, {"name" => $properties[4], "extension" => $extension[0], "folder" => $folder, "size" => $properties[2]});
 		}
-		return @results;
 	}
-	return -1;
+	return @results;
 }
 
 sub addFolderToPath {
-	return "$_[0]/$_[1]/"
+	return "$_[1]/$_[2]";
 }
 
 sub end {
