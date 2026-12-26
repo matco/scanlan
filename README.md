@@ -33,7 +33,7 @@ To connect to a local database over TCP using the configured port, set `host` to
 ## Usage
 *Only the part of the project that scans the files is available.*
 
-Run `index.pl` from the project root so it can find `config.ini`. To index local files, provide the directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
+Use `index.pl` to index files. To index local files, provide the directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
 
 ### Options
 * `--extension`: index only files with the specified extension. May be repeated.

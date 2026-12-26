@@ -1,14 +1,16 @@
 #!/usr/bin/perl
 use strict;
 
-use Config::Tiny;
 use Net::Ping;
+use Path::Tiny;
+
+#load local dependencies
+use lib path($0)->absolute->sibling("lib")->stringify;
+
+use Database;
 
 #netmask pattern
 my $netmask_pattern = qr"^((\d{1,3}|\*)\.){3}(\d{1,3}|\*)$";
-
-#configuration
-my $config = Config::Tiny->read("config.ini", "utf8");
 
 my $netmask = @ARGV[0];
 
@@ -21,6 +23,9 @@ if($netmask !~ m/$netmask_pattern/) {
 	print "Netmask is invalid\n";
 	exit
 }
+
+#database configuration (loaded before the scan to detect errors early)
+my $database = Database->new();
 
 scan($netmask);
 save_hosts();
@@ -68,11 +73,7 @@ sub scan {
 
 sub save_hosts {
 	#database connection
-	my $db = DBI->connect(
-		"DBI:MariaDB:database=$config->{database}->{name};host=$config->{database}->{host};port=$config->{database}->{port}",
-		$config->{database}->{user},
-		$config->{database}->{password}
-	) or die "\nUnable to connect with $config->{database}->{host}:$config->{database}->{port}";
+	my $db = $database->connect();
 
 	foreach my $host (@hosts) {
 		$db->do("INSERT INTO hosts (name) VALUES ($host)");

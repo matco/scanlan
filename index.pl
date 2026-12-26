@@ -2,9 +2,7 @@
 use strict;
 
 use Path::Tiny;
-use Config::Tiny;
 use Getopt::Long;
-use DBI;
 use URI;
 use URI::file;
 
@@ -13,6 +11,7 @@ use lib path($0)->absolute->sibling("lib")->stringify;
 
 use AbstractListing::HDD;
 use AbstractListing::FTP;
+use Database;
 
 #retrieve options
 #file filters options (warning, filters are cumulative)
@@ -71,19 +70,8 @@ my $number_duplicates = 0;
 
 my $host_id = 1;
 
-#configuration
-my $config = Config::Tiny->read("config.ini", "utf8");
-
 #database connection
-print "Opening database connection...";
-my $db = DBI->connect(
-	"DBI:MariaDB:database=$config->{database}->{name};host=$config->{database}->{host};port=$config->{database}->{port}",
-	$config->{database}->{user},
-	$config->{database}->{password},
-	{ RaiseError => 1, PrintError => 0 }
-);
-
-print "Ok\n";
+my $db = Database->new()->connect();
 
 #extension listing
 print "Retrieving extensions...";
