@@ -20,7 +20,8 @@ sub list {
 	my @results;
 	my $list = IO::Dir->new($path);
 	if(!defined($list)) {
-		die "\n$path is not a valid path";
+		warn "Unable to read folder $path : $!\n";
+		return undef;
 	}
 	while(defined(my $name = $list->read)) {
 		if($name ne "." && $name ne "..") {
@@ -30,7 +31,7 @@ sub list {
 			push(@results, {"name" => $name, "extension" => $extension[0], "folder" => $folder, "size" => $size});
 		}
 	}
-	return @results;
+	return \@results;
 }
 
 sub getHost {

@@ -78,6 +78,7 @@ if(!length $path) {
 my $number_files = 0;
 my $number_indexed_files = 0;
 my $number_duplicates = 0;
+my $number_unreadable_folders = 0;
 
 my $host_id = 1;
 
@@ -104,7 +105,7 @@ my $query_duplicate = $db->prepare("SELECT id, size, path, name FROM files WHERE
 
 #indexation
 print "Starting indexation...\n";
-indexe($indexer, $path);
+indexe($indexer, $path) or exit 1;
 print "Indexation terminated";
 
 if($number_files > 0 || $number_indexed_files > 0) {
@@ -115,20 +116,29 @@ if($number_files > 0 || $number_indexed_files > 0) {
 else {
 	print "\nNo file found\n";
 }
+if($number_unreadable_folders > 0) {
+	print "$number_unreadable_folders folders could not be read\n";
+}
 
 $db->disconnect();
 
 $indexer->end();
 
+#return false if the folder can't be read
 sub indexe {
 	my $indexer = $_[0];
 	my $path = $_[1];
-	my @list = $indexer->list($path);
+	my $list = $indexer->list($path);
+	if(!defined $list) {
+		return 0;
+	}
 
-	foreach my $element (@list) {
+	foreach my $element (@{$list}) {
 		my %file = %{$element};
 		if($file{"folder"} == 1) {
-			indexe($indexer, $indexer->addFolderToPath($path, $file{"name"}));
+			if(!indexe($indexer, $indexer->addFolderToPath($path, $file{"name"}))) {
+				$number_unreadable_folders++;
+			}
 		}
 		else {
 			print "\t".$file{"name"};
@@ -164,6 +174,7 @@ sub indexe {
 			$number_files++;
 		}
 	}
+	return 1;
 }
 
 sub check_duplicate {

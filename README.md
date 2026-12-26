@@ -54,6 +54,8 @@ The scripts display the user, host, port and name of the database when they conn
 
 Use `index.pl` to index files. To index local files, provide the absolute or relative directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
 
+Folders that can't be read are reported and skipped.
+
 ### Options
 * `--extension`: index only files with the specified extension. May be repeated.
 * `--type`: index only files with the specified type. Available types are stored in the `extensions` table. May be repeated.

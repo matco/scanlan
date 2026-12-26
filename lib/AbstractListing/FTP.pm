@@ -30,9 +30,16 @@ sub init {
 sub list {
 	my ($self, $path) = @_;
 	my @results;
-	$self->{CONNECTION}->cwd($path) or die "Unable to change directory : " . $self->{CONNECTION}->message;
-	my $files = $self->{CONNECTION}->dir();
-	defined $files or die "Unable to list directory : " . $self->{CONNECTION}->message;
+	my $files = $self->{CONNECTION}->cwd($path) ? $self->{CONNECTION}->dir() : undef;
+	if(!defined $files) {
+		chomp(my $message = $self->{CONNECTION}->message);
+		#Net::FTP uses code 421 when the connection is lost, other folders can't be read either
+		if($self->{CONNECTION}->code == 421) {
+			die "Connection to FTP lost while reading folder $path : $message\n";
+		}
+		warn "Unable to read folder $path : $message\n";
+		return undef;
+	}
 	foreach my $file (@$files) {
 		my @properties = $file =~ /^([-d])([rwxstST-]{9})\s+.*?\s+(\d+)\s+(\w+\s+\d+\s+(?:\d{2}:\d{2}|\d{4}))\s+(.+)$/;
 		if(@properties && $properties[4] ne "." && $properties[4] ne "..") {
@@ -41,7 +48,7 @@ sub list {
 			push(@results, {"name" => $properties[4], "extension" => $extension[0], "folder" => $folder, "size" => $properties[2]});
 		}
 	}
-	return @results;
+	return \@results;
 }
 
 sub addFolderToPath {
