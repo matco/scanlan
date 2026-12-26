@@ -3,6 +3,7 @@ use strict;
 use warnings;
 
 use Cwd qw(realpath);
+use Encode qw(decode);
 use Path::Tiny;
 use Getopt::Long;
 use URI;
@@ -30,6 +31,7 @@ GetOptions(
 	"approximation=f" => \$approximation,
 	"uri" => \$is_uri
 ) or exit 1;
+@filter_extensions = map { decode_text($_) } @filter_extensions;
 
 #retrieve parameter (which is untouched)
 my $parameter = $ARGV[0];
@@ -142,13 +144,16 @@ sub indexe {
 		}
 		else {
 			print "\t".$file{"name"};
+			#raw names are only required to browse folders
+			$file{"name"} = decode_text($file{"name"});
+			$file{"extension"} = decode_text($file{"extension"});
+			$file{"path"} = decode_text($path);
 			#retrieve file type
 			my $extension = $file{"extension"} // "";
 			my $type = $types{$extension} // "unknown";
 			#check if file has a known extension and type
 			if((!@filter_extensions || grep ($_ eq $extension, @filter_extensions)) && (!@filter_types || grep ($_ eq $type, @filter_types))) {
 				#search for duplicates
-				$file{"path"} = $path;
 				my $duplicate = check_duplicate(\%file);
 				#exact same file is already in database
 				if($duplicate == 0) {
@@ -156,7 +161,7 @@ sub indexe {
 				}
 				else {
 					#add file in database
-					$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $type, $host_id, $path);
+					$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $type, $host_id, $file{"path"});
 					print " > Indexed";
 					$number_indexed_files++;
 					if($duplicate > 0) {
@@ -175,6 +180,17 @@ sub indexe {
 		}
 	}
 	return 1;
+}
+
+#file systems and FTP servers provide bytes whereas the database driver expects text
+sub decode_text {
+	my $bytes = $_[0];
+	if(!defined $bytes) {
+		return undef;
+	}
+	my $text = eval { decode("UTF-8", $bytes, Encode::FB_CROAK | Encode::LEAVE_SRC) };
+	#fall back to an encoding that accepts any byte to keep different names distinct
+	return defined $text ? $text : decode("ISO-8859-1", $bytes);
 }
 
 sub check_duplicate {
