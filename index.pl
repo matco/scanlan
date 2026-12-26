@@ -79,14 +79,15 @@ print "Opening database connection...";
 my $db = DBI->connect(
 	"DBI:MariaDB:database=$config->{database}->{name};host=$config->{database}->{host};port=$config->{database}->{port}",
 	$config->{database}->{user},
-	$config->{database}->{password}
-) or die "\nUnable to connect with $config->{database}->{host}:$config->{database}->{port}";
+	$config->{database}->{password},
+	{ RaiseError => 1, PrintError => 0 }
+);
 
 print "Ok\n";
 
 #extension listing
 print "Retrieving extensions...";
-my $query = $db->prepare("SELECT extension, type FROM extensions") or die "\nUnable to query extensions list : $db->errstr";
+my $query = $db->prepare("SELECT extension, type FROM extensions");
 $query->execute();
 my %types;
 while(my @type = $query->fetchrow_array()) {
@@ -94,13 +95,13 @@ while(my @type = $query->fetchrow_array()) {
 }
 print "Ok\n";
 
-my $query_charset = $db->prepare("SET NAMES 'utf8'") or die "\nUnable to set utf-8 charset : $db->errstr";
+my $query_charset = $db->prepare("SET NAMES 'utf8'");
 $query_charset->execute();
 
 #query preparation
-my $query_add_file = $db->prepare("INSERT INTO files (name, size, extension, type, id_host, path) VALUES (?, ?, ?, ?, ?, ?)") or die "\nUnable to prepare file insertion query : $db->errstr";
-my $query_add_duplicate = $db->prepare("INSERT INTO duplicates VALUES (?, ?)") or die "\nUnable to prepare add duplicate query : $db->errstr";
-my $query_duplicate = $db->prepare("SELECT id, size, path, name FROM files WHERE name = ?") or die "\nUnable to prepare select duplicate query : $db->errstr";
+my $query_add_file = $db->prepare("INSERT INTO files (name, size, extension, type, id_host, path) VALUES (?, ?, ?, ?, ?, ?)");
+my $query_add_duplicate = $db->prepare("INSERT INTO duplicates VALUES (?, ?)");
+my $query_duplicate = $db->prepare("SELECT id, size, path, name FROM files WHERE name = ?");
 
 #indexation
 print "Starting indexation...\n";
@@ -145,7 +146,7 @@ sub indexe {
 				}
 				else {
 					#add file in database
-					$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $type, $host_id, $path) or die "\nUnable to add file in database : $db->errstr";
+					$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $type, $host_id, $path);
 					print " > Indexed";
 					$number_indexed_files++;
 					if($duplicate > 0) {
@@ -168,7 +169,7 @@ sub indexe {
 sub check_duplicate {
 	my %file = %{$_[0]};
 	#search a file with the same name in database
-	$query_duplicate->execute($file{"name"}) or die "\nUnable to check for duplicate in database : $db->errstr";
+	$query_duplicate->execute($file{"name"});
 	my $duplicate = -1;
 	while(my @other_file = $query_duplicate->fetchrow_array()) {
 		#database collation ignores case and accents, so names must be compared again
