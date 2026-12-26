@@ -17,7 +17,8 @@ sub new {
 sub init {
 	my $self = shift;
 	print "Connecting to FTP...";
-	$self->{CONNECTION} = Net::FTP->new($self->{HOST},Port => $self->{PORT},Debug => 0) or die "\nUnable to connect to $self->{HOST}:$self->{PORT} : $@";
+	#in active mode, the server must be able to connect back to this computer
+	$self->{CONNECTION} = Net::FTP->new($self->{HOST},Port => $self->{PORT},Passive => 1,Debug => 0) or die "\nUnable to connect to $self->{HOST}:$self->{PORT} : $@";
 	$self->{CONNECTION}->login($self->{USER},$self->{PASSWORD}) or die "\nUnable to login : " . $self->{CONNECTION}->message;
 	print "Ok\n";
 	return 0;
