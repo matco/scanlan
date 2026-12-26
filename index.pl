@@ -83,7 +83,7 @@ while(my @type = $query->fetchrow_array()) {
 }
 print "Ok\n";
 
-my $query_charset = $db->prepare("SET NAMES 'utf8'");
+my $query_charset = $db->prepare("SET NAMES 'utf8mb4'");
 $query_charset->execute();
 
 #query preparation
