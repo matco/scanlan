@@ -61,9 +61,6 @@ else {
 }
 $indexer->init();
 
-#hard coded options
-my $check_for_duplicate = 1;
-
 #indexation path
 my $path = $uri->path;
 
@@ -72,7 +69,6 @@ my $number_files = 0;
 my $number_indexed_files = 0;
 my $number_duplicates = 0;
 
-#my @all_files;
 my $host_id = 1;
 
 #configuration
@@ -120,10 +116,6 @@ else {
 	print "\nNo file found\n";
 }
 
-#close prepared queries and database connection
-$query_add_file->finish();
-$query_add_duplicate->finish();
-$query_duplicate->finish();
 $db->disconnect();
 
 $indexer->end();
@@ -145,23 +137,19 @@ sub indexe {
 			#check if file has a known extension and type
 			if((!@filter_extensions || grep ($_ eq $file{"extension"}, @filter_extensions)) && (!@filter_types || grep ($_ eq $type, @filter_types))) {
 				#search for duplicates
-				my $duplicate;
-				if($check_for_duplicate) {
-					#$file{"path"} = q{$path};
-					$duplicate = check_duplicate(\%file);
-					#exact same file is already in database
-					if($duplicate == 0) {
-						print " > Already in database";
-					}
-					#add as duplicate in database
-					elsif($duplicate > 0) {
-						$query_add_duplicate->execute($db->{q{mysql_insertid}}, $duplicate);
-						print " > Duplicate spotted";
-						$number_duplicates++;
-					}
+				#$file{"path"} = q{$path};
+				my $duplicate = check_duplicate(\%file);
+				#exact same file is already in database
+				if($duplicate == 0) {
+					print " > Already in database";
+				}
+				#add as duplicate in database
+				elsif($duplicate > 0) {
+					$query_add_duplicate->execute($db->{q{mysql_insertid}}, $duplicate);
+					print " > Duplicate spotted";
+					$number_duplicates++;
 				}
 				if($duplicate == -1) {
-					#push(@all_files, $file{"name"});
 					#add file in database
 					$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $type, $host_id, $path) or die "\nUnable to add file in database : $db->errstr";
 					print " > Indexed";
@@ -176,15 +164,10 @@ sub indexe {
 			$number_files++;
 		}
 	}
-	undef @list;
 }
 
 sub check_duplicate {
 	my %file = %{$_[0]};
-	#search a file with same name in built list
-	#if(grep ($_ eq $file{"name"}, @all_files)) {
-	#	return 0;
-	#}
 	#search a file with the same name in database
 	$query_duplicate->execute($file{"name"}) or die "\nUnable to check for duplicate in database : $db->errstr";
 	if(my @other_file = $query_duplicate->fetchrow_array()) {

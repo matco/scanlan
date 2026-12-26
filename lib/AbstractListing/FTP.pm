@@ -22,20 +22,6 @@ sub init {
 	return 0;
 }
 
-sub setPath {
-	if( $_[0] && !$_[1]) {
-		$self->{PATH} = $_[0];
-		return 0;
-	}
-	else {
-		return 1;
-	}
-}
-
-sub getPath {
-	return $self->{PATH};
-}
-
 sub list {
 	if($_[0] && $_[1]) {
 		$path = $_[0];

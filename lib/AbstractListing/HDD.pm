@@ -16,7 +16,6 @@ sub list {
 	if($_[0] && $_[1]) {
 		$path = $_[1];
 		my $self = shift;
-		my @resutats;
 		@results = ();
 		my $list = IO::Dir->new($path);
 		if(!defined($list)) {

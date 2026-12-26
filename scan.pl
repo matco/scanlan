@@ -64,14 +64,6 @@ sub scan {
 	print "Found scalar(@hosts) hosts\n";
 
 	$ping->close();
-	return @hosts;
-}
-
-sub try_connection {
-	my $ip = $_[0];
-	my $port = $_[1];
-	#TODO
-	#try to connect to the host on the specified port
 }
 
 sub save_hosts {
