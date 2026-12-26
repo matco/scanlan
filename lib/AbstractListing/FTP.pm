@@ -3,21 +3,22 @@ package AbstractListing::FTP;
 use Net::FTP;
 
 sub new {
+	my $class = shift;
 	my $self = {};
 	$self->{HOST} = $_[0];
 	$self->{PORT} = $_[1];
 	$self->{USER} = $_[2];
 	$self->{PASSWORD} = $_[3];
 
-	bless($self);
+	bless($self, $class);
 	return $self;
 }
 
 sub init {
 	my $self = shift;
 	print "Connecting to FTP...";
-	$self->{CONNECTION} = Net::FTP->new($self{HOST},Port => $self{PORT},Debug => 0) or die "\nUnable to connect to $self{HOST}:$self{PORT} : $@";
-	$self->{CONNECTION}->login($self{USER},$self{PASSWORD}) or die "\nUnable to login : $self->{CONNECTION}->message";
+	$self->{CONNECTION} = Net::FTP->new($self->{HOST},Port => $self->{PORT},Debug => 0) or die "\nUnable to connect to $self->{HOST}:$self->{PORT} : $@";
+	$self->{CONNECTION}->login($self->{USER},$self->{PASSWORD}) or die "\nUnable to login : " . $self->{CONNECTION}->message;
 	print "Ok\n";
 	return 0;
 }
@@ -53,11 +54,13 @@ sub end {
 	my $self = shift;
 	if($self->{CONNECTION}) {
 		$self->{CONNECTION}->quit();
+		delete $self->{CONNECTION};
 	}
 }
 
 sub DESTROY {
-	end();
+	my $self = shift;
+	$self->end();
 }
 
 1;
