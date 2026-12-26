@@ -18,7 +18,7 @@ mariadb -u db_user -p < scanlan.sql
 
 The script creates a database named `scanlan`.
 
-Finally, edit `config.ini` at the project root with the credentials of a database user that can read and write the `scanlan` database:
+Finally, configure the connection with the credentials of a database user that can read and write the `scanlan` database. The default values are stored in `config.ini` at the project root:
 ```
 [database]
 host=db_host
@@ -29,6 +29,26 @@ name=db_name
 ```
 
 To connect to a local database over TCP using the configured port, set `host` to `127.0.0.1`. With `localhost`, the driver normally uses a Unix socket instead, so the TCP port does not select the connection endpoint.
+
+### Environment variables
+Each value of `config.ini` can be overridden by an environment variable: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD`. This allows deploying the project without modifying `config.ini`.
+
+For example, on a server, store the variables in a file that only the user running Scanlan can read, such as `/etc/scanlan.env`:
+```
+DB_HOST='127.0.0.1'
+DB_PORT='3306'
+DB_NAME='scanlan'
+DB_USER='db_user'
+DB_PASSWORD='db_password'
+```
+
+This file can be used as an `EnvironmentFile` in a systemd service. To run a script manually, export the variables first:
+```
+set -a; . /etc/scanlan.env; set +a
+perl index.pl /home/user
+```
+
+The scripts display the user, host, port and name of the database when they connect to it.
 
 ## Usage
 *Only the part of the project that scans the files is available.*

@@ -5,6 +5,7 @@ use warnings;
 
 use Config::Tiny;
 use DBI;
+use Encode qw(decode);
 use Path::Tiny;
 
 my $config_path = path(__FILE__)->absolute->parent(2)->child("config.ini")->stringify;
@@ -16,10 +17,12 @@ sub new {
 
 	my $self = {};
 	foreach my $key (qw(host port name user password)) {
-		my $value = $config->{database}->{$key};
+		my $variable = "DB_" . uc $key;
+		#environment variables take precedence over the configuration file
+		my $value = defined $ENV{$variable} ? decode("UTF-8", $ENV{$variable}) : $config->{database}->{$key};
 		#only the password can be empty
 		if(!defined $value || (!length $value && $key ne "password")) {
-			die "Missing database $key : set \"$key\" in the database section of $config_path\n";
+			die "Missing database $key : set $variable or \"$key\" in the database section of $config_path\n";
 		}
 		$self->{$key} = $value;
 	}
