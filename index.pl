@@ -27,14 +27,14 @@ GetOptions(
 	"type=s" => \@filter_types,
 	"approximation=f" => \$approximation,
 	"uri" => \$is_uri
-);
+) or exit 1;
 
 #retrieve parameter (which is untouched)
 my $parameter = $ARGV[0];
 
-if(!$parameter) {
-	print "Path or URI is required\n";
-	exit
+if(!defined $parameter || !length $parameter) {
+	print STDERR "Path or URI is required\n";
+	exit 1;
 }
 
 #create URI object
@@ -49,15 +49,16 @@ else {
 
 #create good indexer according to URI
 my $indexer;
-if($uri->scheme eq "file") {
+my $scheme = $uri->scheme // "";
+if($scheme eq "file") {
 	$indexer = AbstractListing::HDD->new();
 }
-elsif($uri->scheme eq "ftp") {
+elsif($scheme eq "ftp") {
 	$indexer = AbstractListing::FTP->new($uri->host, $uri->port, $uri->user, $uri->password);
 }
 else {
-	print "Scheme $uri->scheme is not supported\n";
-	exit
+	print STDERR "Scheme \"$scheme\" is not supported\n";
+	exit 1;
 }
 $indexer->init();
 
