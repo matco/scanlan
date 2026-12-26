@@ -54,6 +54,8 @@ The scripts display the user, host, port and name of the database when they conn
 
 Use `index.pl` to index files. To index local files, provide the absolute or relative directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
 
+Use `similar.pl` to list similar files, which are files with the same name and approximately the same size. They may be different versions of the same file. Use `--approximation` to change the difference of size allowed between them (default: `0.05`, or 5%).
+
 To discover responsive hosts, run `scan.pl` with an IPv4 address pattern, such as `perl scan.pl '192.168.1.*'`. It records discovered hosts in the database but does not automatically scan them for shared files.
 
 Folders that can't be read are reported and skipped.
@@ -62,7 +64,7 @@ Files are considered identical when they have the same name, regardless of its c
 
 Index a folder again to update the database. The files previously found in this folder are replaced by the ones that are found, so files located in subfolders that can't be read anymore are removed. With the `--extension` or `--type` options, only the files that match them are replaced. If the indexation fails, the database is not modified.
 
-### Options
+### Options of `index.pl`
 * `--extension`: index only files with the specified extension, regardless of its case. May be repeated.
 * `--type`: index only files with the specified type. Available types are stored in the `extensions` table. May be repeated.
 * `--uri`: interpret the parameter as a URI.
@@ -75,4 +77,5 @@ perl index.pl --extension=jpg /home/user
 perl index.pl --type=music --extension=ogg /home/user/music
 perl index.pl --extension=html --extension=js --extension=php --extension=css /var/www
 perl index.pl --type=video --uri 'ftp://user:password@server:21/shared'
+perl similar.pl --approximation=0.1
 ```
