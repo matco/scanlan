@@ -68,6 +68,11 @@ $indexer->init();
 
 #indexation path (paths are percent-encoded in URIs)
 my $path = uri_unescape($uri->path);
+#remove trailing slashes to always identify a folder with the same path
+$path =~ s{/+\z}{};
+if(!length $path) {
+	$path = "/";
+}
 
 #variable initialization
 my $number_files = 0;

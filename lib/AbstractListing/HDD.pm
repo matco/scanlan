@@ -38,7 +38,8 @@ sub getHost {
 }
 
 sub addFolderToPath {
-	return "$_[1]/$_[2]";
+	my ($self, $path, $folder) = @_;
+	return $path eq "/" ? "/$folder" : "$path/$folder";
 }
 
 sub end {
