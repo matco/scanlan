@@ -1,9 +1,9 @@
 # Scanlan
 Scanlan is a collection of Perl scripts used to scan the files shared by the computers of a local network. The details of every file that has been discovered are stored in a database. Scanlan is able to detect similar files.
 
-In details, Scanlan scans all the computers of a LAN and tries to connect to them using the protocols FTP and SMB. Then, it creates an index of the files that are shared by these computers in an SQL database. It's designed to be run during a LAN party to facilitate the search and the download of shared files.
+Scanlan has separate host-discovery and file-indexing scripts. Host discovery probes IPv4 address patterns and records responsive hosts, while file indexing handles local directories and FTP servers. Automatically discovering shared files over FTP or SMB is not implemented.
 
-*Unfortunately, the part required to discover all computers of the network has never been finished. The latest version can only be used to index the files of a local file system or from an FTP host.*
+*Host discovery is limited to probing address patterns; finding shared folders and indexing discovered hosts are not implemented.*
 
 ## Setup
 First, install required Perl libraries, and `nmap` to discover hosts, with the following command:
@@ -50,9 +50,11 @@ perl index.pl /home/user
 The scripts display the user, host, port and name of the database when they connect to it.
 
 ## Usage
-*Only the part of the project that scans the files is available.*
+*Host discovery and file indexing are separate operations.*
 
 Use `index.pl` to index files. To index local files, provide the absolute or relative directory path as a parameter. To index an FTP server, use `--uri` followed by an FTP URI (for example `ftp://user:password@server:21/shared`).
+
+To discover responsive hosts, run `scan.pl` with an IPv4 address pattern, such as `perl scan.pl '192.168.1.*'`. It records discovered hosts in the database but does not automatically scan them for shared files.
 
 Folders that can't be read are reported and skipped.
 
