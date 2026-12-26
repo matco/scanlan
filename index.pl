@@ -5,6 +5,7 @@ use warnings;
 use Path::Tiny;
 use Getopt::Long;
 use URI;
+use URI::Escape qw(uri_unescape);
 use URI::file;
 
 #load local dependencies
@@ -62,8 +63,8 @@ else {
 }
 $indexer->init();
 
-#indexation path
-my $path = $uri->path;
+#indexation path (paths are percent-encoded in URIs)
+my $path = uri_unescape($uri->path);
 
 #variable initialization
 my $number_files = 0;
