@@ -3,6 +3,7 @@ use strict;
 use warnings;
 
 use Path::Tiny;
+use Socket qw(AF_INET inet_aton);
 
 #load local dependencies
 use lib path($0)->absolute->sibling("lib")->stringify;
@@ -59,8 +60,10 @@ sub save_hosts {
 	#database connection
 	my $db = $database->connect();
 
+	my $query = $db->prepare("INSERT INTO hosts (name, ip) VALUES (?, ?) ON DUPLICATE KEY UPDATE ip = VALUES(ip)");
 	foreach my $host (@hosts) {
-		$db->do("INSERT INTO hosts (name) VALUES ($host)");
+		my $hostname = lc(gethostbyaddr(inet_aton($host), AF_INET) || $host);
+		$query->execute($hostname, $host);
 	}
 	$db->disconnect();
 }
