@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use IO::Dir;
+use Sys::Hostname ();
 
 sub new {
 	my $self = {};
@@ -35,7 +36,7 @@ sub list {
 }
 
 sub getHost {
-	return `hostname`;
+	return Sys::Hostname::hostname();
 }
 
 sub addFolderToPath {

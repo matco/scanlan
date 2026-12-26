@@ -82,7 +82,7 @@ my $number_indexed_files = 0;
 my $number_duplicates = 0;
 my $number_unreadable_folders = 0;
 
-my $host_id = 1;
+my $host_id;
 
 #database connection
 my $db = Database->new()->connect();
@@ -100,10 +100,18 @@ print "Ok\n";
 my $query_charset = $db->prepare("SET NAMES 'utf8mb4'");
 $query_charset->execute();
 
+#find or register the host by hostname
+my $hostname = lc $indexer->getHost();
+($host_id) = $db->selectrow_array("SELECT id FROM hosts WHERE name = ?", undef, $hostname);
+if(!defined $host_id) {
+	$db->do("INSERT INTO hosts (name) VALUES (?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)", undef, $hostname);
+	$host_id = $db->last_insert_id(undef, undef, 'hosts', 'id');
+}
+
 #query preparation
 my $query_add_file = $db->prepare("INSERT INTO files (name, size, extension, type, id_host, path) VALUES (?, ?, ?, ?, ?, ?)");
 my $query_add_duplicate = $db->prepare("INSERT INTO duplicates VALUES (?, ?)");
-my $query_duplicate = $db->prepare("SELECT id, size, path, name FROM files WHERE name = ?");
+my $query_duplicate = $db->prepare("SELECT id, size, path, id_host, name FROM files WHERE name = ? ORDER BY (id_host = ?) DESC");
 
 #indexation
 print "Starting indexation...\n";
@@ -198,12 +206,12 @@ sub check_duplicate {
 	#size is unknown for files that can't be accessed, such as broken links
 	my $size = $file{"size"} // 0;
 	#search a file with the same name in database
-	$query_duplicate->execute($file{"name"});
+	$query_duplicate->execute($file{"name"}, $host_id);
 	my $duplicate = -1;
 	while(my @other_file = $query_duplicate->fetchrow_array()) {
 		my $other_size = $other_file[1] // 0;
 		#database collation ignores case and accents, so names must be compared again
-		if($other_file[3] eq $file{"name"} && $other_size == $size && $other_file[2] eq $file{"path"}) {
+		if($other_file[3] == $host_id && $other_file[4] eq $file{"name"} && $other_size == $size && $other_file[2] eq $file{"path"}) {
 			#files are considered the same
 			return 0;
 		}

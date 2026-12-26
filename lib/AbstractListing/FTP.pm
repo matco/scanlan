@@ -51,6 +51,11 @@ sub list {
 	return \@results;
 }
 
+sub getHost {
+	my $self = shift;
+	return $self->{HOST};
+}
+
 sub addFolderToPath {
 	my ($self, $path, $folder) = @_;
 	return $path eq "/" ? "/$folder" : "$path/$folder";
