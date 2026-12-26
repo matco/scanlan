@@ -149,7 +149,7 @@ sub indexe {
 	foreach my $element (@{$list}) {
 		my %file = %{$element};
 		if($file{"folder"} == 1) {
-			if(!indexe($indexer, $indexer->addFolderToPath($path, $file{"name"}))) {
+			if(!indexe($indexer, $indexer->addToPath($path, $file{"name"}))) {
 				$number_unreadable_folders++;
 			}
 		}

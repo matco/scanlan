@@ -56,9 +56,9 @@ sub getHost {
 	return $self->{HOST};
 }
 
-sub addFolderToPath {
-	my ($self, $path, $folder) = @_;
-	return $path eq "/" ? "/$folder" : "$path/$folder";
+sub addToPath {
+	my ($self, $path, $name) = @_;
+	return $path eq "/" ? "/$name" : "$path/$name";
 }
 
 sub end {
