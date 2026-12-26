@@ -64,7 +64,6 @@ else {
 	print STDERR "Scheme \"$scheme\" is not supported\n";
 	exit 1;
 }
-$indexer->init();
 
 #indexation path (paths are percent-encoded in URIs)
 my $path = uri_unescape($uri->path);
@@ -112,11 +111,22 @@ my $query_add_file = $db->prepare("INSERT INTO files (name, size, extension, typ
 my $query_add_location = $db->prepare("INSERT INTO hosts_files (id_host, id_file, path) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE id_file = VALUES(id_file)");
 my $query_find_other_location = $db->prepare("SELECT 1 FROM hosts_files WHERE id_file = ? AND NOT (id_host = ? AND path = ?) LIMIT 1");
 
+#indexations use a single transaction, so they would block each other if they were running at the same time
+print "Waiting for other indexations to finish...";
+my ($is_locked) = $db->selectrow_array("SELECT GET_LOCK(CONCAT(DATABASE(), '.indexation'), 86400)");
+$is_locked or die "\nAnother indexation is still running\n";
+print "Ok\n";
+
+$indexer->init();
+
 #indexation
 print "Starting indexation...\n";
-#group insertions in transactions, committing each file separately is slow
+#use a single transaction to keep the previous files if indexation fails
 $db->{AutoCommit} = 0;
+remove_locations($path);
 indexe($indexer, $path) or exit 1;
+#remove files that are not located anywhere anymore
+$db->do("DELETE files FROM files LEFT JOIN hosts_files ON hosts_files.id_file = files.id WHERE hosts_files.id_file IS NULL");
 $db->commit();
 print "Indexation terminated";
 
@@ -165,10 +175,6 @@ sub indexe {
 			if((!@filter_extensions || grep ($_ eq $extension, @filter_extensions)) && (!@filter_types || grep ($_ eq $file{"type"}, @filter_types))) {
 				if(defined $file{"size"}) {
 					index_file(\%file);
-					#commit regularly to keep most of the files if indexation is interrupted
-					if($number_indexed_files % 1000 == 0) {
-						$db->commit();
-					}
 				}
 				else {
 					#size is unknown for files that can't be accessed, such as broken links
@@ -194,6 +200,20 @@ sub decode_text {
 	my $text = eval { decode("UTF-8", $bytes, Encode::FB_CROAK | Encode::LEAVE_SRC) };
 	#fall back to an encoding that accepts any byte to keep different names distinct
 	return defined $text ? $text : decode("ISO-8859-1", $bytes);
+}
+
+#remove the locations inside the folder that will be replaced by this indexation
+sub remove_locations {
+	my $prefix = decode_text($indexer->addToPath($_[0], ""));
+	my $query = "DELETE hosts_files FROM hosts_files JOIN files ON files.id = hosts_files.id_file WHERE id_host = ? AND LEFT(path, CHAR_LENGTH(?)) = ?";
+	#keep files that are ignored by filters
+	if(@filter_extensions) {
+		$query .= " AND files.extension IN (" . join(", ", map { "?" } @filter_extensions) . ")";
+	}
+	if(@filter_types) {
+		$query .= " AND files.type IN (" . join(", ", map { "?" } @filter_types) . ")";
+	}
+	$db->do($query, undef, $host_id, $prefix, $prefix, @filter_extensions, @filter_types);
 }
 
 #store the location of the file, and the file itself if it has never been found anywhere

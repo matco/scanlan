@@ -60,6 +60,8 @@ Folders that can't be read are reported and skipped.
 
 Files are considered identical when they have the same name, regardless of its case, and the same size. Their contents are not compared.
 
+Index a folder again to update the database. The files previously found in this folder are replaced by the ones that are found, so files located in subfolders that can't be read anymore are removed. With the `--extension` or `--type` options, only the files that match them are replaced. If the indexation fails, the database is not modified.
+
 ### Options
 * `--extension`: index only files with the specified extension, regardless of its case. May be repeated.
 * `--type`: index only files with the specified type. Available types are stored in the `extensions` table. May be repeated.
