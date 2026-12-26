@@ -22,13 +22,11 @@ use Database;
 my @filter_extensions;
 my @filter_types;
 #other options
-my $approximation = 0.05;
 my $is_uri = 0;
 
 GetOptions(
 	"extension=s" => \@filter_extensions,
 	"type=s" => \@filter_types,
-	"approximation=f" => \$approximation,
 	"uri" => \$is_uri
 ) or exit 1;
 @filter_extensions = map { lc decode_text($_) } @filter_extensions;
@@ -109,9 +107,10 @@ if(!defined $host_id) {
 }
 
 #query preparation
-my $query_add_file = $db->prepare("INSERT INTO files (name, size, extension, type, id_host, path) VALUES (?, ?, ?, ?, ?, ?)");
-my $query_add_duplicate = $db->prepare("INSERT INTO duplicates VALUES (?, ?)");
-my $query_duplicate = $db->prepare("SELECT id, size, path, id_host, name FROM files WHERE name = ? ORDER BY (id_host = ?) DESC");
+my $query_find_file = $db->prepare("SELECT id FROM files WHERE name = ? AND size = ?");
+my $query_add_file = $db->prepare("INSERT INTO files (name, size, extension, type) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)");
+my $query_add_location = $db->prepare("INSERT INTO hosts_files (id_host, id_file, path) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE id_file = VALUES(id_file)");
+my $query_find_other_location = $db->prepare("SELECT 1 FROM hosts_files WHERE id_file = ? AND NOT (id_host = ? AND path = ?) LIMIT 1");
 
 #indexation
 print "Starting indexation...\n";
@@ -158,34 +157,23 @@ sub indexe {
 			#raw names are only required to browse folders
 			$file{"name"} = decode_text($file{"name"});
 			$file{"extension"} = defined $file{"extension"} ? lc decode_text($file{"extension"}) : undef;
-			$file{"path"} = decode_text($path);
+			$file{"path"} = $indexer->addToPath(decode_text($path), $file{"name"});
 			#retrieve file type
 			my $extension = $file{"extension"} // "";
-			my $type = $types{$extension} // "unknown";
+			$file{"type"} = $types{$extension} // "unknown";
 			#check if file has a known extension and type
-			if((!@filter_extensions || grep ($_ eq $extension, @filter_extensions)) && (!@filter_types || grep ($_ eq $type, @filter_types))) {
-				#search for duplicates
-				my $duplicate = check_duplicate(\%file);
-				#exact same file is already in database
-				if($duplicate == 0) {
-					print " > Already in database";
-				}
-				else {
-					#add file in database
-					$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $type, $host_id, $file{"path"});
-					print " > Indexed";
-					$number_indexed_files++;
-					if($duplicate > 0) {
-						$query_add_duplicate->execute($db->last_insert_id(undef, undef, 'files', 'id'), $duplicate);
-						print " > Duplicate spotted";
-						$number_duplicates++;
-					}
+			if((!@filter_extensions || grep ($_ eq $extension, @filter_extensions)) && (!@filter_types || grep ($_ eq $file{"type"}, @filter_types))) {
+				if(defined $file{"size"}) {
+					index_file(\%file);
 					#commit regularly to keep most of the files if indexation is interrupted
 					if($number_indexed_files % 1000 == 0) {
 						$db->commit();
 					}
 				}
-
+				else {
+					#size is unknown for files that can't be accessed, such as broken links
+					print " > Not accessible";
+				}
 			}
 			else {
 				print " > Not indexed";
@@ -208,26 +196,20 @@ sub decode_text {
 	return defined $text ? $text : decode("ISO-8859-1", $bytes);
 }
 
-sub check_duplicate {
+#store the location of the file, and the file itself if it has never been found anywhere
+sub index_file {
 	my %file = %{$_[0]};
-	#size is unknown for files that can't be accessed, such as broken links
-	my $size = $file{"size"} // 0;
-	#search a file with the same name in database
-	$query_duplicate->execute($file{"name"}, $host_id);
-	my $duplicate = -1;
-	while(my @other_file = $query_duplicate->fetchrow_array()) {
-		my $other_size = $other_file[1] // 0;
-		#database collation ignores case and accents, so names must be compared again
-		if($other_file[3] == $host_id && $other_file[4] eq $file{"name"} && $other_size == $size && $other_file[2] eq $file{"path"}) {
-			#files are considered the same
-			return 0;
-		}
-		my $min_size = $size * (1 - $approximation);
-		my $max_size = $size * (1 + $approximation);
-		if($other_size && $other_size > $min_size && $other_size < $max_size) {
-			#files are considered as duplicates
-			$duplicate = $other_file[0] if $duplicate == -1;
-		}
+	my ($file_id) = $db->selectrow_array($query_find_file, undef, $file{"name"}, $file{"size"});
+	if(!defined $file_id) {
+		$query_add_file->execute($file{"name"}, $file{"size"}, $file{"extension"}, $file{"type"});
+		$file_id = $db->last_insert_id(undef, undef, 'files', 'id');
 	}
-	return $duplicate;
+	$query_add_location->execute($host_id, $file_id, $file{"path"});
+	print " > Indexed";
+	$number_indexed_files++;
+
+	if($db->selectrow_array($query_find_other_location, undef, $file_id, $host_id, $file{"path"})) {
+		print " > Duplicate spotted";
+		$number_duplicates++;
+	}
 }

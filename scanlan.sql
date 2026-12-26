@@ -7,21 +7,26 @@ CREATE TABLE hosts (
 	UNIQUE KEY hostname (name)
 );
 
+-- a file is identified by its name, ignoring case but not accents, and its size
 CREATE TABLE files (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-	name VARCHAR(255) NOT NULL,
-	size BIGINT UNSIGNED,
+	name VARCHAR(255) COLLATE utf8mb4_uca1400_nopad_as_ci NOT NULL,
+	size BIGINT UNSIGNED NOT NULL,
 	extension VARCHAR(255),
 	type VARCHAR(100) NOT NULL,
-	id_host INT UNSIGNED NOT NULL,
-	path TEXT NOT NULL,
-	PRIMARY KEY (id)
+	PRIMARY KEY (id),
+	UNIQUE KEY file (name, size)
 ) DEFAULT CHARSET=utf8mb4;
 
-CREATE TABLE duplicates (
-	id_file_1 INT UNSIGNED NOT NULL,
-	id_file_2 INT UNSIGNED NOT NULL
-);
+-- locations of the files, with the full path including the name of the file as written on the host
+CREATE TABLE hosts_files (
+	id_host INT UNSIGNED NOT NULL,
+	id_file INT UNSIGNED NOT NULL,
+	path TEXT COLLATE utf8mb4_nopad_bin NOT NULL,
+	UNIQUE KEY location (id_host, path),
+	FOREIGN KEY (id_host) REFERENCES hosts (id),
+	FOREIGN KEY (id_file) REFERENCES files (id)
+) DEFAULT CHARSET=utf8mb4;
 
 CREATE TABLE extensions (
 	extension VARCHAR(255) NOT NULL,

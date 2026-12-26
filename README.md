@@ -1,5 +1,5 @@
 # Scanlan
-Scanlan is a collection of Perl scripts used to scan the files shared by the computers of a local network. The details of every file that has been discovered are stored in a database. Scanlan is able to detect similar files.
+Scanlan is a collection of Perl scripts used to scan the files shared by the computers of a local network. The details of every file that has been discovered are stored in a database. A file found in several places, on the same computer or on different ones, is stored only once along with all its locations.
 
 Scanlan has separate host-discovery and file-indexing scripts. Host discovery probes IPv4 address patterns and records responsive hosts, while file indexing handles local directories and FTP servers. Automatically discovering shared files over FTP or SMB is not implemented.
 
@@ -11,7 +11,7 @@ First, install required Perl libraries, and `nmap` to discover hosts, with the f
 sudo apt-get install libpath-tiny-perl libconfig-tiny-perl liburi-perl libdbi-perl libdbd-mariadb-perl nmap
 ```
 
-From the project root, create the SQL database and its tables using an account with permission to create databases and tables:
+Scanlan requires MariaDB 10.10 or later. From the project root, create the SQL database and its tables using an account with permission to create databases and tables:
 ```
 mariadb -u db_user -p -e "CREATE DATABASE scanlan CHARACTER SET utf8mb4"
 mariadb -u db_user -p scanlan < scanlan.sql
@@ -58,10 +58,11 @@ To discover responsive hosts, run `scan.pl` with an IPv4 address pattern, such a
 
 Folders that can't be read are reported and skipped.
 
+Files are considered identical when they have the same name, regardless of its case, and the same size. Their contents are not compared.
+
 ### Options
 * `--extension`: index only files with the specified extension, regardless of its case. May be repeated.
 * `--type`: index only files with the specified type. Available types are stored in the `extensions` table. May be repeated.
-* `--approximation`: relative size tolerance for potential duplicates (default: `0.05`, or 5%). Candidates are selected by filename and compared by size, not file contents; they are not guaranteed to be identical. The current comparison excludes the tolerance boundaries and zero-byte candidates.
 * `--uri`: interpret the parameter as a URI.
 
 When both extension and type filters are provided, a file must match both. Repeated values within a filter are alternatives.
@@ -69,7 +70,7 @@ When both extension and type filters are provided, a file must match both. Repea
 ### Examples
 ```
 perl index.pl --extension=jpg /home/user
-perl index.pl --type=music --extension=ogg --approximation=0.05 /home/user/music
+perl index.pl --type=music --extension=ogg /home/user/music
 perl index.pl --extension=html --extension=js --extension=php --extension=css /var/www
 perl index.pl --type=video --uri 'ftp://user:password@server:21/shared'
 ```
