@@ -2,6 +2,7 @@
 use strict;
 use warnings;
 
+use Cwd qw(realpath);
 use Path::Tiny;
 use Getopt::Long;
 use URI;
@@ -45,7 +46,9 @@ if($is_uri) {
 }
 else {
 	#if parameter is a local path, transform it to an URI to normalize parameter management
-	$uri = URI::file->new($parameter, "unix");
+	my $local_path = realpath($parameter);
+	defined $local_path or die "$parameter is not a valid path : $!\n";
+	$uri = URI::file->new($local_path, "unix");
 }
 
 #create good indexer according to URI
