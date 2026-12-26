@@ -115,7 +115,10 @@ my $query_duplicate = $db->prepare("SELECT id, size, path, id_host, name FROM fi
 
 #indexation
 print "Starting indexation...\n";
+#group insertions in transactions, committing each file separately is slow
+$db->{AutoCommit} = 0;
 indexe($indexer, $path) or exit 1;
+$db->commit();
 print "Indexation terminated";
 
 if($number_files > 0 || $number_indexed_files > 0) {
@@ -176,6 +179,10 @@ sub indexe {
 						$query_add_duplicate->execute($db->last_insert_id(undef, undef, 'files', 'id'), $duplicate);
 						print " > Duplicate spotted";
 						$number_duplicates++;
+					}
+					#commit regularly to keep most of the files if indexation is interrupted
+					if($number_indexed_files % 1000 == 0) {
+						$db->commit();
 					}
 				}
 
