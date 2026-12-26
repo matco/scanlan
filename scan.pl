@@ -11,18 +11,18 @@ use lib path($0)->absolute->sibling("lib")->stringify;
 use Database;
 
 #netmask pattern
-my $netmask_pattern = qr"^((\d{1,3}|\*)\.){3}(\d{1,3}|\*)$";
+my $netmask_pattern = qr/\A(?:([0-9]{1,3}|\*)\.){3}([0-9]{1,3}|\*)\z/;
 
 my $netmask = $ARGV[0];
 
-if(!$netmask) {
+if(!defined $netmask || !length $netmask) {
 	print "Netmask is required\n";
-	exit
+	exit 1;
 }
 
-if($netmask !~ m/$netmask_pattern/) {
+if($netmask !~ $netmask_pattern || grep { $_ ne '*' && $_ > 255 } split /\./, $netmask) {
 	print "Netmask is invalid\n";
-	exit
+	exit 1;
 }
 
 #database configuration (loaded before the scan to detect errors early)
