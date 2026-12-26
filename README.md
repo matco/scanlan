@@ -6,9 +6,9 @@ In details, Scanlan scans all the computers of a LAN and tries to connect to the
 *Unfortunately, the part required to discover all computers of the network has never been finished. The latest version can only be used to index the files of a local file system or from an FTP host.*
 
 ## Setup
-First, install required Perl libraries with the following command:
+First, install required Perl libraries, and `nmap` to discover hosts, with the following command:
 ```
-sudo apt-get install libpath-tiny-perl libconfig-tiny-perl liburi-perl libdbi-perl libdbd-mariadb-perl
+sudo apt-get install libpath-tiny-perl libconfig-tiny-perl liburi-perl libdbi-perl libdbd-mariadb-perl nmap
 ```
 
 From the project root, create the SQL database and its tables using an account with permission to create databases and tables:
