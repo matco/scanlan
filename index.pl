@@ -100,7 +100,7 @@ $query_charset->execute();
 #query preparation
 my $query_add_file = $db->prepare("INSERT INTO files (name, size, extension, type, id_host, path) VALUES (?, ?, ?, ?, ?, ?)") or die "\nUnable to prepare file insertion query : $db->errstr";
 my $query_add_duplicate = $db->prepare("INSERT INTO duplicates VALUES (?, ?)") or die "\nUnable to prepare add duplicate query : $db->errstr";
-my $query_duplicate = $db->prepare("SELECT id, size, path FROM files WHERE name LIKE ?") or die "\nUnable to prepare select duplicate query : $db->errstr";
+my $query_duplicate = $db->prepare("SELECT id, size, path, name FROM files WHERE name = ?") or die "\nUnable to prepare select duplicate query : $db->errstr";
 
 #indexation
 print "Starting indexation...\n";
@@ -137,7 +137,7 @@ sub indexe {
 			#check if file has a known extension and type
 			if((!@filter_extensions || grep ($_ eq $file{"extension"}, @filter_extensions)) && (!@filter_types || grep ($_ eq $type, @filter_types))) {
 				#search for duplicates
-				#$file{"path"} = q{$path};
+				$file{"path"} = $path;
 				my $duplicate = check_duplicate(\%file);
 				#exact same file is already in database
 				if($duplicate == 0) {
@@ -170,8 +170,10 @@ sub check_duplicate {
 	my %file = %{$_[0]};
 	#search a file with the same name in database
 	$query_duplicate->execute($file{"name"}) or die "\nUnable to check for duplicate in database : $db->errstr";
-	if(my @other_file = $query_duplicate->fetchrow_array()) {
-		if($other_file[1] == $file{"size"} && $other_file[2] == $file{"path"}) {
+	my $duplicate = -1;
+	while(my @other_file = $query_duplicate->fetchrow_array()) {
+		#database collation ignores case and accents, so names must be compared again
+		if($other_file[3] eq $file{"name"} && $other_file[1] == $file{"size"} && $other_file[2] eq $file{"path"}) {
 			#files are considered the same
 			return 0;
 		}
@@ -179,8 +181,8 @@ sub check_duplicate {
 		my $max_size = $file{"size"} * (1 + $approximation);
 		if($other_file[1] && $other_file[1] > $min_size && $other_file[1] < $max_size) {
 			#files are considered as duplicates
-			return $other_file[0];
+			$duplicate = $other_file[0] if $duplicate == -1;
 		}
 	}
-	return -1;
+	return $duplicate;
 }
